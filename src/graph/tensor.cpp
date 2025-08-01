@@ -41,6 +41,8 @@ namespace tensorengine {
             case DataType::FP16:
                 // 你的FP16转float实现
 //                return fp16_to_float(static_cast<const uint16_t*>(data)[offset]);
+            case DataType::INT8:
+                return static_cast<const int8_t *>(data)[offset];
             default:
                 return 0.0f;
         }

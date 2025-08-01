@@ -23,6 +23,7 @@ namespace tensorengine {
         FP32,
         FP16,
         FP64,
+        INT8,
     };
 
     enum class BroadCastType {

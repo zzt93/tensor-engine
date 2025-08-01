@@ -141,7 +141,7 @@ void tensorengine::mma(const std::vector<std::shared_ptr<Tensor>> &input, std::v
     switch (device) {
         case DeviceType::CPU:
             MY_DISPATCH_FLOAT_AND_HALF(
-                    dataType, OP_GEMM,
+                    dataType, F_OP_MMA,
                     mma_cpu<scalar_t>(A->data<scalar_t>(), B->data<scalar_t>(), C->data<scalar_t>(), D->data<scalar_t>(), m, n, k);
             );
             break;
@@ -150,8 +150,14 @@ void tensorengine::mma(const std::vector<std::shared_ptr<Tensor>> &input, std::v
             const int tile_size = 32;
             dim3 blockDim(tile_size, tile_size);
             dim3 gridDim((m-1)/tile_size+1, (n-1)/tile_size+1);
+            if (dataType == DataType::INT8) {
+                mma_cutlass(ctx.stream_, A->data<int8_t>(), B->data<int8_t>(), C->data<int32_t>(), D->data<int32_t>(), m, n, k)
+                std::shared_ptr<Tensor> D_ref = std::make_shared<Tensor>(std::vector<int>{m, n}, dataType, input[0]->device(), ctx.stream_);
+                mma_kernel<int8_t, tile_size><<<gridDim, blockDim, 0, ctx.stream_>>>(A->data<int8_t>(), B->data<int8_t>(), C->data<int32_t>(), D->data<int32_t>(), m, n, k);
+                break;
+            }
             MY_CUDA_DISPATCH_DOUBLE_FLOAT_AND_HALF(
-                dataType, OP_GEMM,
+                dataType, F_OP_MMA,
                 mma_kernel<scalar_t, tile_size><<<gridDim, blockDim, 0, ctx.stream_>>>(A->data<scalar_t>(), B->data<scalar_t>(), C->data<scalar_t>(), D->data<scalar_t>(), m, n, k);
             );
             break;

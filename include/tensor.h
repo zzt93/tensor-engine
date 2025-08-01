@@ -13,8 +13,6 @@
 #include <iomanip>
 
 namespace tensorengine {
-
-
     class Attribute {
     public:
         std::string name;
@@ -25,33 +23,33 @@ namespace tensorengine {
     public:
         Tensor() = default;
 
-        Tensor(const std::vector<int>& dims, DataType dtype, DeviceType type
+        Tensor(const std::vector<int> &dims, DataType dtype, DeviceType type
 #ifdef USE_CUDA
                 , cudaStream_t stream = nullptr
 #endif
-               ): Tensor(dims, dtype, IDevice::getDevice(type)
+        ): Tensor(dims, dtype, IDevice::getDevice(type)
 #ifdef USE_CUDA
                 , stream
 #endif
-               ) {}
+        ) {
+        }
 
         Tensor(std::vector<int> dims, DataType dtype, std::shared_ptr<IDevice> dev
 #ifdef USE_CUDA
                 , cudaStream_t stream = nullptr
 #endif
         )
-                : dims_(std::move(dims)), dtype_(dtype), device_(std::move(dev)) {
-
+            : dims_(std::move(dims)), dtype_(dtype), device_(std::move(dev)) {
             stride_.resize(dims_.size());
             int s = 1;
-            for (int i = dims_.size()-1; i >= 0 ; --i) {
+            for (int i = dims_.size() - 1; i >= 0; --i) {
                 stride_[i] = s;
                 s *= dims_[i];
             }
 
             // 计算元素总数
             size_t num_elements = 1;
-            for (int d : dims_) num_elements *= d;
+            for (int d: dims_) num_elements *= d;
 
             // 计算字节大小
             size_t type_size = get_type_size(dtype_);
@@ -75,20 +73,21 @@ namespace tensorengine {
         }
 
         // 禁止拷贝
-        Tensor(const Tensor&) = delete;
-        Tensor& operator=(const Tensor&) = delete;
+        Tensor(const Tensor &) = delete;
+
+        Tensor &operator=(const Tensor &) = delete;
 
         // 允许移动
-        Tensor(Tensor&& other) noexcept
-                : data_(other.data_), dims_(std::move(other.dims_)),
-                  dtype_(other.dtype_), bytes_(other.bytes_),
-                  device_(other.device_) {
+        Tensor(Tensor &&other) noexcept
+            : data_(other.data_), dims_(std::move(other.dims_)),
+              dtype_(other.dtype_), bytes_(other.bytes_),
+              device_(other.device_) {
             other.data_ = nullptr;
         }
 
         // 获取设备上的数据指针
         template<typename T>
-        T* data() { return static_cast<T*>(data_); }
+        T *data() { return static_cast<T *>(data_); }
 
         template<class T>
         void fill(const std::vector<T> ds) {
@@ -103,14 +102,16 @@ namespace tensorengine {
         }
 
         // 获取形状
-        const std::vector<int>& dims() const { return dims_; }
+        const std::vector<int> &dims() const { return dims_; }
+
         int dim(int d) const {
             if (d >= 0)
                 return dims_[d];
             else
                 assert(int(dims_.size()) + d >= 0);
-                return dims_[int(dims_.size())+ d];
+            return dims_[int(dims_.size()) + d];
         }
+
         size_t size() const { return bytes_ / get_type_size(dtype_); }
 
         // 设备信息
@@ -119,7 +120,7 @@ namespace tensorengine {
         DataType data_type() const { return dtype_; }
 
         // 跨设备传输
-        Tensor to(const std::shared_ptr<IDevice>& target_device) {
+        Tensor to(const std::shared_ptr<IDevice> &target_device) {
             if (device_.get() == target_device.get()) return std::move(*this);
 
             Tensor new_tensor(dims_, dtype_, target_device);
@@ -127,11 +128,10 @@ namespace tensorengine {
             return new_tensor;
         }
 
-        friend std::ostream& operator<<(std::ostream& os, const Tensor& tensor);
-
+        friend std::ostream &operator<<(std::ostream &os, const Tensor &tensor);
 
     private:
-        void* data_ = nullptr;
+        void *data_ = nullptr;
         std::vector<int> dims_;
         std::vector<int> stride_;
         DataType dtype_ = DataType::FP32;
@@ -142,18 +142,18 @@ namespace tensorengine {
 #endif
 
         static size_t get_type_size(DataType dtype) {
-            switch(dtype) {
+            switch (dtype) {
                 case DataType::FP32: return sizeof(float);
                 case DataType::FP16: return sizeof(uint16_t);
+                case DataType::INT8: return sizeof(int8_t);
                 default: throw std::runtime_error("Unsupported data type");
             }
         }
 
         float getElement(void *, size_t offset) const;
-        void printRecursive(std::ostream &os, std::vector<int> &indices, int dim, int n, void *data) const;
-        size_t getOffset(const std::vector<int>& strides, const std::vector<int>& indices) const;
 
+        void printRecursive(std::ostream &os, std::vector<int> &indices, int dim, int n, void *data) const;
+
+        size_t getOffset(const std::vector<int> &strides, const std::vector<int> &indices) const;
     };
 }
-
-

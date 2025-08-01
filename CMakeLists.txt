@@ -7,6 +7,8 @@ check_language(CUDA)
 set(CMAKE_CUDA_ARCHITECTURES 75)
 
 if(CMAKE_CUDA_COMPILER)
+    include_directories(third-party/cutlass/include third-party/cutlass/tools/util/include third-party/fmt/include)
+
     file(GLOB_RECURSE CPP_LIST "${PROJECT_SOURCE_DIR}/src/*.cpp")
     set_source_files_properties(
             ${CPP_LIST}
@@ -68,4 +70,6 @@ add_executable(tensor_engine main.cpp
         src/kernels/gpu/relu_fp16.cu
         src/kernels/gpu/mma_fp16.cu
         src/graph/tensor.cpp
-        src/device/CUDADevice.cu)
+        src/device/CUDADevice.cu
+        include/cutlass.h
+        src/kernels/gpu/cutlass_impl/mma_int8.cu)

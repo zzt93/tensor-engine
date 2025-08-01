@@ -37,6 +37,7 @@ Demo engine like `tensorrt` or `onnxruntime` to learn C++
   - 加法双向广播（cpu）
 - CUDA operator & fp16 特化实现
   - tiled mm(NT format)
+    - int8 cutlass实现
   - add
   - relu
 

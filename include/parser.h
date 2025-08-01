@@ -12,7 +12,7 @@ namespace tensorengine {
 
     class OnnxParser {
     public:
-        bool parse(const std::string &model_path, Graph &graph);
+        bool parse(const std::string &model_path, Graph &graph, int test_case);
     };
 }
 

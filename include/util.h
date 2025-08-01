@@ -20,6 +20,7 @@
 #include <list>
 #include <sstream>
 #include "cassert"
+#include "random"
 
 
 #define CUDA_CHECK(call) \
@@ -810,6 +811,27 @@ namespace tensorengine {
     }
 
     std::vector<float> rands(int limit, float min, float max);
+    template <typename INT>
+    std::vector<INT> randints(int limit, INT min, INT max) {
+        static_assert(std::is_integral<INT>::value, "INT must be an integral type");
+
+        std::mt19937 gen(42); // 梅森旋转引擎
+
+        // 对于int8_t类型，需要使用int32_t分布然后转换
+        using distribution_type = std::conditional_t<
+            sizeof(INT) == 1,
+            std::uniform_int_distribution<int32_t>,
+            std::uniform_int_distribution<INT>
+        >;
+
+        distribution_type dist(min, max);
+
+        std::vector<INT> res(limit);
+        for(int i = 0; i < limit; ++i) {
+            res[i] = static_cast<INT>(dist(gen));
+        }
+        return res;
+    }
 
     std::string tostring(DataType value);
     std::string tostring(DeviceType value);
@@ -842,5 +864,49 @@ namespace tensorengine {
         return oss.str();
     }
 
+#ifdef __CUDACC__
+    struct GpuTimer
+    {
+        cudaStream_t _stream_id;
+        cudaEvent_t _start;
+        cudaEvent_t _stop;
+
+        /// Constructor
+        GpuTimer() : _stream_id(0)
+        {
+            CUDA_CHECK(cudaEventCreate(&_start));
+            CUDA_CHECK(cudaEventCreate(&_stop));
+        }
+
+        /// Destructor
+        ~GpuTimer()
+        {
+            CUDA_CHECK(cudaEventDestroy(_start));
+            CUDA_CHECK(cudaEventDestroy(_stop));
+        }
+
+        /// Start the timer for a given stream (defaults to the default stream)
+        void start(cudaStream_t stream_id = 0)
+        {
+            _stream_id = stream_id;
+            CUDA_CHECK(cudaEventRecord(_start, _stream_id));
+        }
+
+        /// Stop the timer
+        void stop()
+        {
+            CUDA_CHECK(cudaEventRecord(_stop, _stream_id));
+        }
+
+        /// Return the elapsed time (in milliseconds)
+        float elapsed_millis()
+        {
+            float elapsed = 0.0;
+            CUDA_CHECK(cudaEventSynchronize(_stop));
+            CUDA_CHECK(cudaEventElapsedTime(&elapsed, _start, _stop));
+            return elapsed;
+        }
+    };
+#endif
 
 }
